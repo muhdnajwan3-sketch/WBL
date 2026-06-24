@@ -81,7 +81,7 @@ class AuthController extends ChangeNotifier {
       if (e is AuthApiException) {
         if (e.code == 'user_already_exists') {
           debugPrint('✗ Email already exists');
-          return 'Emel ini telah didaftarkan. Sila log masuk.';
+          return 'E-mel ini telah didaftarkan. Sila log masuk.';
         }
         debugPrint('✗ Auth API error: ${e.message}');
         return 'Pendaftaran gagal. Sila cuba lagi.';
@@ -110,7 +110,7 @@ class AuthController extends ChangeNotifier {
       );
       return null;
     } catch (_) {
-      return 'Tidak dapat menghantar emel tetapan semula. Sila semak alamat emel anda.';
+      return 'E-mel tetapan semula tidak dapat dihantar. Sila semak alamat e-mel anda.';
     }
   }
 
@@ -154,7 +154,7 @@ class AuthController extends ChangeNotifier {
             e.message.contains('code') ||
             e.message.contains('recovery')) {
           debugPrint('✗ Recovery code error: $e');
-          return 'Pautan reset tidak sah atau telah tamat tempoh.';
+          return 'Pautan tetapan semula tidak sah atau telah tamat tempoh.';
         }
       }
 

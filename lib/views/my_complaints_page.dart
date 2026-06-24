@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../core/theme/app_theme.dart';
 import 'package:intl/intl.dart';
 
 import '../controllers/complaint_controller.dart';
@@ -27,7 +28,7 @@ class _MyComplaintsPageState extends State<MyComplaintsPage> {
   String _getStatusLabel(String status) {
     switch (status) {
       case 'open':
-        return 'Dibuka';
+        return 'Terbuka';
       case 'resolved':
         return 'Selesai';
       default:
@@ -54,10 +55,10 @@ class _MyComplaintsPageState extends State<MyComplaintsPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Aduan Saya'),
+        title: const Text('Aduan saya'),
         centerTitle: true,
         elevation: 0,
-        backgroundColor: Colors.blue.shade700,
+        backgroundColor: AppTheme.darkRed,
         actions: [
           IconButton(
             icon: const Icon(Icons.refresh),
@@ -86,7 +87,7 @@ class _MyComplaintsPageState extends State<MyComplaintsPage> {
                   ),
                   const SizedBox(height: 16),
                   Text(
-                    'Tiada Aduan',
+                    'Tiada aduan',
                     style: Theme.of(context).textTheme.titleLarge?.copyWith(
                       color: Colors.grey.shade600,
                     ),
@@ -170,19 +171,21 @@ class _MyComplaintsPageState extends State<MyComplaintsPage> {
               Container(
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
-                  color: Colors.blue.shade50,
+                  color: AppTheme.lightRed,
                   borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: Colors.blue.shade200),
+                  border: Border.all(
+                    color: AppTheme.primaryRed.withValues(alpha: 0.25),
+                  ),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Balasan Admin:',
+                      'Balasan pentadbir:',
                       style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.bold,
-                        color: Colors.blue.shade700,
+                        color: AppTheme.primaryRed,
                       ),
                     ),
                     const SizedBox(height: 8),

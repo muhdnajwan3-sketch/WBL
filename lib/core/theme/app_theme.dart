@@ -2,35 +2,56 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 class AppTheme {
-  static ThemeData get lightTheme {
-    const primaryBlue = Color(0xFF1976D2);
-    const darkBlue = Color(0xFF0D47A1);
-    const background = Color(0xFFF7F9FC);
-    const cardBackground = Color(0xFFFFFFFF);
-    const textDark = Color(0xFF1F2937);
-    const textGrey = Color(0xFF6B7280);
+  static const primaryRed = Color(0xFFB91C1C);
+  static const darkRed = Color(0xFF7F1D1D);
+  static const lightRed = Color(0xFFFEE2E2);
+  static const accentRed = Color(0xFFDC2626);
+  static const danger = Color(0xFFB91C1C);
+  static const textDark = Color(0xFF241313);
+  static const textMuted = Color(0xFF7C6363);
+  static const background = Color(0xFFFFF7F5);
+  static const cardBackground = Color(0xFFFFFFFF);
+  static const border = Color(0xFFF0D6D2);
 
-    final colorScheme = ColorScheme.fromSeed(
-      seedColor: primaryBlue,
-      brightness: Brightness.light,
-      secondary: darkBlue,
-    ).copyWith(surface: cardBackground, onSurface: textDark);
+  static ThemeData get lightTheme {
+    final colorScheme =
+        ColorScheme.fromSeed(
+          seedColor: primaryRed,
+          brightness: Brightness.light,
+        ).copyWith(
+          primary: primaryRed,
+          onPrimary: Colors.white,
+          primaryContainer: lightRed,
+          onPrimaryContainer: darkRed,
+          secondary: accentRed,
+          onSecondary: Colors.white,
+          secondaryContainer: lightRed,
+          onSecondaryContainer: darkRed,
+          error: danger,
+          surface: cardBackground,
+          onSurface: textDark,
+          outline: border,
+        );
 
     return ThemeData(
       useMaterial3: true,
       colorScheme: colorScheme,
       scaffoldBackgroundColor: background,
-      primaryColor: primaryBlue,
+      primaryColor: primaryRed,
+      focusColor: primaryRed.withValues(alpha: 0.12),
+      hoverColor: lightRed.withValues(alpha: 0.55),
 
       appBarTheme: AppBarTheme(
-        backgroundColor: darkBlue,
+        backgroundColor: darkRed,
         foregroundColor: Colors.white,
-        surfaceTintColor: darkBlue,
-        elevation: 4,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+        scrolledUnderElevation: 2,
         centerTitle: true,
-        titleTextStyle: GoogleFonts.poppins(
+        titleTextStyle: const TextStyle(
+          fontFamily: 'Georgia',
           fontSize: 20,
-          fontWeight: FontWeight.bold,
+          fontWeight: FontWeight.w600,
           color: Colors.white,
         ),
       ),
@@ -45,15 +66,15 @@ class AppTheme {
 
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
-          backgroundColor: primaryBlue,
+          backgroundColor: primaryRed,
           foregroundColor: Colors.white,
-          minimumSize: const Size.fromHeight(50),
+          minimumSize: const Size(0, 48),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(12),
           ),
-          elevation: 2,
+          elevation: 0,
           textStyle: GoogleFonts.poppins(
-            fontSize: 16,
+            fontSize: 14,
             fontWeight: FontWeight.w600,
           ),
         ),
@@ -61,14 +82,14 @@ class AppTheme {
 
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
-          foregroundColor: primaryBlue,
-          side: const BorderSide(color: primaryBlue, width: 2),
-          minimumSize: const Size.fromHeight(48),
+          foregroundColor: primaryRed,
+          side: const BorderSide(color: primaryRed, width: 1.5),
+          minimumSize: const Size(0, 48),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(12),
           ),
           textStyle: GoogleFonts.poppins(
-            fontSize: 15,
+            fontSize: 14,
             fontWeight: FontWeight.w600,
           ),
         ),
@@ -76,7 +97,7 @@ class AppTheme {
 
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
-          foregroundColor: primaryBlue,
+          foregroundColor: primaryRed,
           textStyle: GoogleFonts.poppins(
             fontSize: 14,
             fontWeight: FontWeight.w600,
@@ -86,34 +107,40 @@ class AppTheme {
 
       textTheme: GoogleFonts.poppinsTextTheme(
         ThemeData.light().textTheme.copyWith(
-          displayLarge: GoogleFonts.poppins(
+          displayLarge: const TextStyle(
+            fontFamily: 'Georgia',
             fontSize: 32,
-            fontWeight: FontWeight.bold,
+            fontWeight: FontWeight.w600,
             color: textDark,
           ),
-          displayMedium: GoogleFonts.poppins(
+          displayMedium: const TextStyle(
+            fontFamily: 'Georgia',
             fontSize: 28,
-            fontWeight: FontWeight.bold,
+            fontWeight: FontWeight.w600,
             color: textDark,
           ),
-          displaySmall: GoogleFonts.poppins(
+          displaySmall: const TextStyle(
+            fontFamily: 'Georgia',
             fontSize: 24,
-            fontWeight: FontWeight.bold,
+            fontWeight: FontWeight.w600,
             color: textDark,
           ),
-          headlineMedium: GoogleFonts.poppins(
+          headlineMedium: const TextStyle(
+            fontFamily: 'Georgia',
             fontSize: 20,
-            fontWeight: FontWeight.bold,
+            fontWeight: FontWeight.w600,
             color: textDark,
           ),
-          headlineSmall: GoogleFonts.poppins(
+          headlineSmall: const TextStyle(
+            fontFamily: 'Georgia',
             fontSize: 18,
-            fontWeight: FontWeight.bold,
+            fontWeight: FontWeight.w600,
             color: textDark,
           ),
-          titleLarge: GoogleFonts.poppins(
+          titleLarge: const TextStyle(
+            fontFamily: 'Georgia',
             fontSize: 18,
-            fontWeight: FontWeight.w700,
+            fontWeight: FontWeight.w600,
             color: textDark,
           ),
           titleMedium: GoogleFonts.poppins(
@@ -124,7 +151,7 @@ class AppTheme {
           titleSmall: GoogleFonts.poppins(
             fontSize: 14,
             fontWeight: FontWeight.w600,
-            color: textGrey,
+            color: textMuted,
           ),
           bodyLarge: GoogleFonts.poppins(
             fontSize: 16,
@@ -134,12 +161,12 @@ class AppTheme {
           bodyMedium: GoogleFonts.poppins(
             fontSize: 14,
             fontWeight: FontWeight.w400,
-            color: textGrey,
+            color: textMuted,
           ),
           bodySmall: GoogleFonts.poppins(
             fontSize: 12,
             fontWeight: FontWeight.w400,
-            color: textGrey,
+            color: textMuted,
           ),
           labelLarge: GoogleFonts.poppins(
             fontSize: 14,
@@ -154,26 +181,26 @@ class AppTheme {
         fillColor: Colors.white,
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
-          borderSide: BorderSide(color: textGrey.withValues(alpha: 0.3)),
+          borderSide: BorderSide(color: textMuted.withValues(alpha: 0.3)),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
           borderSide: BorderSide(
-            color: textGrey.withValues(alpha: 0.3),
+            color: textMuted.withValues(alpha: 0.3),
             width: 1.5,
           ),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
-          borderSide: const BorderSide(color: primaryBlue, width: 2),
+          borderSide: const BorderSide(color: primaryRed, width: 2),
         ),
         errorBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
-          borderSide: const BorderSide(color: Color(0xFFE53935), width: 1.5),
+          borderSide: const BorderSide(color: danger, width: 1.5),
         ),
         focusedErrorBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
-          borderSide: const BorderSide(color: Color(0xFFE53935), width: 2),
+          borderSide: const BorderSide(color: danger, width: 2),
         ),
         contentPadding: const EdgeInsets.symmetric(
           horizontal: 16,
@@ -182,22 +209,22 @@ class AppTheme {
         labelStyle: GoogleFonts.poppins(
           fontSize: 14,
           fontWeight: FontWeight.w500,
-          color: textGrey,
+          color: textMuted,
         ),
         hintStyle: GoogleFonts.poppins(
           fontSize: 14,
           fontWeight: FontWeight.w400,
-          color: textGrey,
+          color: textMuted,
         ),
         errorStyle: GoogleFonts.poppins(
           fontSize: 12,
           fontWeight: FontWeight.w400,
-          color: const Color(0xFFE53935),
+          color: danger,
         ),
       ),
 
       iconButtonTheme: IconButtonThemeData(
-        style: IconButton.styleFrom(foregroundColor: primaryBlue),
+        style: IconButton.styleFrom(foregroundColor: primaryRed),
       ),
 
       dialogTheme: DialogThemeData(
@@ -211,7 +238,7 @@ class AppTheme {
         contentTextStyle: GoogleFonts.poppins(
           fontSize: 14,
           fontWeight: FontWeight.w400,
-          color: textGrey,
+          color: textMuted,
         ),
       ),
 
@@ -219,7 +246,7 @@ class AppTheme {
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
         textColor: textDark,
-        iconColor: primaryBlue,
+        iconColor: primaryRed,
       ),
 
       dividerTheme: DividerThemeData(
@@ -229,8 +256,8 @@ class AppTheme {
       ),
 
       chipTheme: ChipThemeData(
-        backgroundColor: const Color(0xFFF3F7FB),
-        selectedColor: primaryBlue.withValues(alpha: 0.15),
+        backgroundColor: const Color(0xFFF3F4F6),
+        selectedColor: lightRed,
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
         labelStyle: GoogleFonts.poppins(
           fontSize: 12,
@@ -253,7 +280,7 @@ class AppTheme {
 
       bottomNavigationBarTheme: BottomNavigationBarThemeData(
         backgroundColor: Colors.white,
-        selectedItemColor: primaryBlue,
+        selectedItemColor: primaryRed,
         unselectedItemColor: Colors.grey.shade400,
         elevation: 8,
         type: BottomNavigationBarType.fixed,
@@ -265,6 +292,52 @@ class AppTheme {
           fontSize: 11,
           fontWeight: FontWeight.w500,
         ),
+      ),
+
+      navigationBarTheme: NavigationBarThemeData(
+        backgroundColor: Colors.white,
+        indicatorColor: lightRed,
+        elevation: 8,
+        height: 76,
+        iconTheme: WidgetStateProperty.resolveWith((states) {
+          return IconThemeData(
+            color: states.contains(WidgetState.selected)
+                ? primaryRed
+                : const Color(0xFF9CA3AF),
+          );
+        }),
+        labelTextStyle: WidgetStateProperty.resolveWith((states) {
+          return GoogleFonts.poppins(
+            fontSize: 10,
+            fontWeight: states.contains(WidgetState.selected)
+                ? FontWeight.w600
+                : FontWeight.w500,
+            color: states.contains(WidgetState.selected)
+                ? primaryRed
+                : textMuted,
+          );
+        }),
+      ),
+
+      checkboxTheme: CheckboxThemeData(
+        fillColor: WidgetStateProperty.resolveWith(
+          (states) => states.contains(WidgetState.selected) ? primaryRed : null,
+        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
+      ),
+      radioTheme: RadioThemeData(
+        fillColor: WidgetStateProperty.resolveWith(
+          (states) => states.contains(WidgetState.selected) ? primaryRed : null,
+        ),
+      ),
+      progressIndicatorTheme: const ProgressIndicatorThemeData(
+        color: primaryRed,
+        linearTrackColor: lightRed,
+        circularTrackColor: lightRed,
+      ),
+      floatingActionButtonTheme: const FloatingActionButtonThemeData(
+        backgroundColor: primaryRed,
+        foregroundColor: Colors.white,
       ),
     );
   }

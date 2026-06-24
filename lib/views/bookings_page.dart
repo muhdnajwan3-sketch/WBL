@@ -1,12 +1,16 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
+
 import '../controllers/booking_controller.dart';
+import '../core/theme/app_theme.dart';
 import '../models/user_model.dart';
-import '../widgets/primary_button.dart';
+import '../widgets/portal_shell.dart';
 
 class BookingsPage extends StatefulWidget {
   final AppUser user;
   final BookingController bookingController;
-
   const BookingsPage({
     super.key,
     required this.user,
@@ -17,456 +21,438 @@ class BookingsPage extends StatefulWidget {
   State<BookingsPage> createState() => _BookingsPageState();
 }
 
-class _BookingsPageState extends State<BookingsPage> {
-  late DateTime selectedDate = DateTime.now();
-  late int pax = 1;
-  late TextEditingController purposeController = TextEditingController();
-  bool isLoading = false;
+class _BookingsPageState extends State<BookingsPage>
+    with WidgetsBindingObserver {
+  DateTime selectedDate = DateTime.now();
+  int pax = 1;
+  String? selectedTime;
+  String? purpose;
+  bool submitting = false;
+  Timer? _availabilityTimer;
+  final times = List.generate(
+    14,
+    (i) => '${(8 + i).toString().padLeft(2, '0')}:00:00',
+  );
 
   @override
   void initState() {
     super.initState();
-    widget.bookingController.getBookedSlotsByDate(_formatDate(selectedDate));
+    WidgetsBinding.instance.addObserver(this);
+    _refreshAvailability();
+    _availabilityTimer = Timer.periodic(
+      const Duration(seconds: 15),
+      (_) => _refreshAvailability(),
+    );
   }
-
-  final List<String> startTimes = [
-    '08:00:00',
-    '09:00:00',
-    '10:00:00',
-    '11:00:00',
-    '12:00:00',
-    '13:00:00',
-    '14:00:00',
-    '15:00:00',
-    '16:00:00',
-    '17:00:00',
-    '18:00:00',
-    '19:00:00',
-    '20:00:00',
-    '21:00:00',
-  ];
-  late String selectedStartTime = startTimes[0];
 
   @override
   void dispose() {
-    purposeController.dispose();
+    _availabilityTimer?.cancel();
+    WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
 
-  String _formatDate(DateTime date) {
-    final year = date.year.toString().padLeft(4, '0');
-    final month = date.month.toString().padLeft(2, '0');
-    final day = date.day.toString().padLeft(2, '0');
-    return '$year-$month-$day';
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      _refreshAvailability();
+    }
   }
 
-  bool _isPastSlot(DateTime selectedDate, String startTime) {
+  String get dateKey => DateFormat('yyyy-MM-dd').format(selectedDate);
+  Future<void> _loadSlots() async {
+    try {
+      await widget.bookingController.getBookedSlotsByDate(dateKey);
+    } catch (_) {}
+  }
+
+  bool _isPastSlot(String startTime) {
     final now = DateTime.now();
-    final today = DateTime(now.year, now.month, now.day);
-    final selectedDateOnly = DateTime(
+    final selectedDay = DateTime(
       selectedDate.year,
       selectedDate.month,
       selectedDate.day,
     );
+    final today = DateTime(now.year, now.month, now.day);
+    if (selectedDay.isBefore(today)) return true;
+    if (selectedDay.isAfter(today)) return false;
 
-    // If selected date is in the past, all slots are past
-    if (selectedDateOnly.isBefore(today)) {
-      return true;
-    }
-
-    // If selected date is today, check if start time has passed
-    if (selectedDateOnly.isAtSameMomentAs(today)) {
-      final parts = startTime.split(':');
-      final slotHour = int.parse(parts[0]);
-      final slotMinute = int.parse(parts[1]);
-      final slotTime = DateTime(
-        now.year,
-        now.month,
-        now.day,
-        slotHour,
-        slotMinute,
-      );
-
-      // Slot is past if its end time (+ 1 hour) is <= now
-      return slotTime.add(const Duration(hours: 1)).isBefore(now) ||
-          slotTime.add(const Duration(hours: 1)).isAtSameMomentAs(now);
-    }
-
-    // If selected date is in the future, no slots are past
-    return false;
+    final parts = startTime.split(':');
+    final slotStart = DateTime(
+      now.year,
+      now.month,
+      now.day,
+      int.parse(parts[0]),
+      int.parse(parts[1]),
+    );
+    return !slotStart.isAfter(now);
   }
 
-  void _selectDate() async {
-    final DateTime? picked = await showDatePicker(
+  Future<void> _refreshAvailability() async {
+    await _loadSlots();
+    if (!mounted) return;
+    final current = selectedTime;
+    var unavailable = current != null && _isPastSlot(current);
+    if (current != null && !unavailable) {
+      final hour = int.parse(current.substring(0, 2));
+      final end = '${(hour + 1).toString().padLeft(2, '0')}:00:00';
+      unavailable = widget.bookingController.bookedSlotKeys.contains(
+        '$current-$end',
+      );
+    }
+    setState(() {
+      if (unavailable) selectedTime = null;
+    });
+  }
+
+  String _label(String value) {
+    final hour = int.parse(value.substring(0, 2));
+    final h = hour > 12 ? hour - 12 : hour;
+    final period = hour < 12
+        ? 'pagi'
+        : hour == 12
+        ? 'tengah hari'
+        : hour < 19
+        ? 'petang'
+        : 'malam';
+    return '$h:00 $period';
+  }
+
+  Future<void> _pickDate() async {
+    final date = await showDatePicker(
       context: context,
       initialDate: selectedDate,
       firstDate: DateTime.now(),
       lastDate: DateTime.now().add(const Duration(days: 90)),
     );
-    if (picked != null && picked != selectedDate) {
+    if (date != null) {
       setState(() {
-        selectedDate = picked;
+        selectedDate = date;
+        selectedTime = null;
       });
-      widget.bookingController.getBookedSlotsByDate(_formatDate(picked));
+      _refreshAvailability();
     }
   }
 
-  void _submitBooking() async {
-    if (pax < 1) {
+  Future<void> _submit() async {
+    if (selectedTime == null || purpose == null || purpose!.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Sila masukkan bilangan orang')),
+        const SnackBar(
+          content: Text('Sila pilih waktu dan tujuan penggunaan.'),
+        ),
       );
       return;
     }
-
-    setState(() => isLoading = true);
-
+    if (_isPastSlot(selectedTime!)) {
+      setState(() => selectedTime = null);
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Waktu ini telah berlalu. Sila pilih slot lain.'),
+        ),
+      );
+      return;
+    }
+    setState(() => submitting = true);
     try {
-      // compute end time as 1 hour after start
-      String computeEnd(String start) {
-        final parts = start.split(':');
-        final h = int.parse(parts[0]);
-        final m = int.parse(parts.length > 1 ? parts[1] : '0');
-        final dt = DateTime(0, 1, 1, h, m).add(const Duration(hours: 1));
-        final hh = dt.hour.toString().padLeft(2, '0');
-        final mm = dt.minute.toString().padLeft(2, '0');
-        return '$hh:$mm:00';
-      }
-
-      final endTime = computeEnd(selectedStartTime);
-
-      final purpose = purposeController.text.trim();
-      if (purpose.isEmpty) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Sila isi tujuan penggunaan dapur.')),
-        );
-        return;
-      }
-
+      final hour = int.parse(selectedTime!.substring(0, 2));
+      final end = '${(hour + 1).toString().padLeft(2, '0')}:00:00';
       await widget.bookingController.createBooking(
         userName: widget.user.fullName,
         bookingDate: selectedDate,
-        startTime: selectedStartTime,
-        endTime: endTime,
+        startTime: selectedTime!,
+        endTime: end,
         pax: pax,
-        purpose: purpose,
+        purpose: purpose!,
       );
-      await widget.bookingController.getBookedSlotsByDate(
-        _formatDate(selectedDate),
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Tempahan dihantar untuk kelulusan.'),
+          backgroundColor: Colors.green,
+        ),
       );
-
-      if (mounted) {
-        await widget.bookingController.fetchMyBookings();
-        if (!mounted) return;
-        purposeController.clear();
-        setState(() {
-          selectedDate = DateTime.now();
-          pax = 1;
-          selectedStartTime = startTimes[0];
-        });
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Tempahan berjaya dibuat. Lihat di Tempahan Saya.'),
-            backgroundColor: Colors.green,
-          ),
-        );
-      }
+      setState(() {
+        selectedTime = null;
+        purpose = null;
+        pax = 1;
+      });
+      _refreshAvailability();
     } catch (e) {
       if (mounted) {
-        var message = e.toString();
-        if (message.startsWith('Exception: ')) {
-          message = message.replaceFirst('Exception: ', '');
-        }
         ScaffoldMessenger.of(
           context,
-        ).showSnackBar(SnackBar(content: Text(message)));
+        ).showSnackBar(SnackBar(content: Text(e.toString())));
       }
     } finally {
       if (mounted) {
-        setState(() => isLoading = false);
+        setState(() => submitting = false);
       }
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Buat Tempahan'),
-        centerTitle: true,
-        elevation: 0,
-        backgroundColor: Colors.blue.shade700,
-      ),
-      body: SingleChildScrollView(
-        child: Column(
-          children: [
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(20),
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: [Colors.blue.shade700, Colors.blue.shade500],
+    final wide = MediaQuery.sizeOf(context).width >= 900;
+    final form = PortalCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _step(1, 'Tarikh tempahan', 'Pilih tarikh dalam 90 hari akan datang'),
+          const SizedBox(height: 18),
+          InkWell(
+            onTap: _pickDate,
+            child: InputDecorator(
+              decoration: const InputDecoration(
+                suffixIcon: Icon(Icons.calendar_today_outlined),
+              ),
+              child: Text(DateFormat('dd/MM/yyyy').format(selectedDate)),
+            ),
+          ),
+          const SizedBox(height: 26),
+          _step(2, 'Waktu mula', 'Dapur dibuka dari 8 pagi hingga 10 malam'),
+          const SizedBox(height: 16),
+          AnimatedBuilder(
+            animation: widget.bookingController,
+            builder: (_, _) => GridView.builder(
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              itemCount: times.length,
+              gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: wide ? 4 : 2,
+                childAspectRatio: wide ? 4.0 : 2.8,
+                crossAxisSpacing: 10,
+                mainAxisSpacing: 10,
+              ),
+              itemBuilder: (_, i) {
+                final time = times[i];
+                final hour = int.parse(time.substring(0, 2));
+                final end = '${(hour + 1).toString().padLeft(2, '0')}:00:00';
+                final booked = widget.bookingController.bookedSlotKeys.contains(
+                  '$time-$end',
+                );
+                final expired = _isPastSlot(time);
+                final active = selectedTime == time;
+                return OutlinedButton(
+                  onPressed: booked || expired
+                      ? null
+                      : () => setState(() => selectedTime = time),
+                  style: OutlinedButton.styleFrom(
+                    backgroundColor: active
+                        ? AppTheme.primaryRed
+                        : expired
+                        ? const Color(0xFFF1F3F6)
+                        : Colors.white,
+                    disabledBackgroundColor: const Color(0xFFF1F3F6),
+                    disabledForegroundColor: const Color(0xFF9CA3AF),
+                    foregroundColor: active
+                        ? Colors.white
+                        : AppTheme.textDark,
+                    side: BorderSide(
+                      color: active
+                          ? AppTheme.primaryRed
+                          : AppTheme.border,
+                    ),
+                  ),
+                  child: booked
+                      ? const Text('Telah ditempah')
+                      : expired
+                      ? Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Text(
+                              _label(time),
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            const Text(
+                              'Waktu telah tamat',
+                              style: TextStyle(
+                                fontSize: 10,
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                          ],
+                        )
+                      : Text(_label(time)),
+                );
+              },
+            ),
+          ),
+          const SizedBox(height: 28),
+          _step(
+            3,
+            'Maklumat penggunaan',
+            'Bantu pentadbir memahami tujuan anda',
+          ),
+          const SizedBox(height: 16),
+          Row(
+            children: [
+              Expanded(
+                child: DropdownButtonFormField<int>(
+                  initialValue: pax,
+                  decoration: const InputDecoration(
+                    labelText: 'Bilangan orang',
+                  ),
+                  items: List.generate(
+                    10,
+                    (i) =>
+                        DropdownMenuItem(value: i + 1, child: Text('${i + 1}')),
+                  ),
+                  onChanged: (v) => pax = v ?? 1,
                 ),
               ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text(
-                    'Maklumat Tempahan',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 24,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    'Isi maklumat untuk tempahan anda',
-                    style: TextStyle(
-                      color: Colors.white.withValues(alpha: 0.9),
-                      fontSize: 14,
-                    ),
-                  ),
-                ],
+              const SizedBox(width: 14),
+              Expanded(
+                child: DropdownButtonFormField<String>(
+                  initialValue: purpose,
+                  decoration: const InputDecoration(labelText: 'Tujuan'),
+                  hint: const Text('Pilih tujuan'),
+                  items:
+                      const [
+                            'Memasak',
+                            'Aktiviti kolej',
+                            'Program pelajar',
+                            'Lain-lain',
+                          ]
+                          .map(
+                            (e) => DropdownMenuItem(value: e, child: Text(e)),
+                          )
+                          .toList(),
+                  onChanged: (v) => setState(() => purpose = v),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 18),
+          SizedBox(
+            width: double.infinity,
+            child: ElevatedButton(
+              onPressed: submitting ? null : _submit,
+              child: Text(
+                submitting
+                    ? 'Sedang menghantar...'
+                    : 'Hantar untuk kelulusan   →',
               ),
             ),
-            Padding(
-              padding: const EdgeInsets.all(20),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  // Date Selection
-                  Card(
-                    elevation: 2,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: ListTile(
-                      leading: Icon(
-                        Icons.calendar_today,
-                        color: Colors.blue.shade700,
-                      ),
-                      title: const Text('Tarikh'),
-                      subtitle: Text(
-                        '${selectedDate.day}/${selectedDate.month}/${selectedDate.year}',
-                        style: const TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                      trailing: const Icon(Icons.arrow_forward_ios),
-                      onTap: _selectDate,
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-
-                  // Time Slot Selection
-                  Text(
-                    'Pilih Waktu',
-                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  LayoutBuilder(
-                    builder: (context, constraints) {
-                      final crossAxisCount = constraints.maxWidth < 420 ? 1 : 2;
-                      return GridView.builder(
-                        shrinkWrap: true,
-                        physics: const NeverScrollableScrollPhysics(),
-                        itemCount: startTimes.length,
-                        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                          crossAxisCount: crossAxisCount,
-                          crossAxisSpacing: 8,
-                          mainAxisSpacing: 8,
-                          mainAxisExtent: 50,
-                        ),
-                        itemBuilder: (context, index) {
-                          final start = startTimes[index];
-                          final startHour = int.parse(start.split(':')[0]);
-                          final endHour = (startHour + 1).toString().padLeft(
-                            2,
-                            '0',
-                          );
-                          final endTime = '$endHour:00:00';
-                          final displayLabel =
-                              '${start.substring(0, 5)} - ${endTime.substring(0, 5)}';
-                          final slotKey = '$start-$endTime';
-                          final isSelected = start == selectedStartTime;
-                          final isBooked = widget
-                              .bookingController
-                              .bookedSlotKeys
-                              .contains(slotKey);
-                          final isPastSlot = _isPastSlot(selectedDate, start);
-
-                          final slotLabel = isBooked
-                              ? '$displayLabel • Ditempah'
-                              : isPastSlot
-                              ? '$displayLabel • Tamat'
-                              : displayLabel;
-
-                          final isDisabled = isBooked || isPastSlot;
-                          final buttonBackground = isSelected
-                              ? Colors.blue.shade700
-                              : isDisabled
-                              ? Colors.grey.shade300
-                              : Colors.white;
-                          final buttonForeground = isSelected
-                              ? Colors.white
-                              : isDisabled
-                              ? Colors.grey.shade700
-                              : Colors.black87;
-                          final buttonBorder = BorderSide(
-                            color: Colors.blue.shade700,
-                            width: 1.5,
-                          );
-
-                          return SizedBox(
-                            width: double.infinity,
-                            height: 50,
-                            child: OutlinedButton(
-                              style: ButtonStyle(
-                                backgroundColor:
-                                    WidgetStateProperty.resolveWith<Color>(
-                                      (states) => buttonBackground,
-                                    ),
-                                foregroundColor:
-                                    WidgetStateProperty.resolveWith<Color>(
-                                      (states) => buttonForeground,
-                                    ),
-                                overlayColor:
-                                    WidgetStateProperty.resolveWith<Color?>((
-                                      states,
-                                    ) {
-                                      if (states.contains(
-                                            WidgetState.pressed,
-                                          ) &&
-                                          !isDisabled) {
-                                        return Colors.blue.shade100;
-                                      }
-                                      return null;
-                                    }),
-                                side: WidgetStateProperty.all(buttonBorder),
-                                shape: WidgetStateProperty.all(
-                                  RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(12),
-                                  ),
-                                ),
-                                padding: WidgetStateProperty.all(
-                                  const EdgeInsets.symmetric(horizontal: 12),
-                                ),
-                              ),
-                              onPressed: isDisabled
-                                  ? null
-                                  : () {
-                                      setState(() {
-                                        selectedStartTime = start;
-                                      });
-                                    },
-                              child: Text(
-                                slotLabel,
-                                textAlign: TextAlign.center,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-                            ),
-                          );
-                        },
-                      );
-                    },
-                  ),
-                  const SizedBox(height: 20),
-
-                  // Number of People
-                  Text(
-                    'Bilangan Orang',
-                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Card(
-                    elevation: 2,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 16),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          IconButton(
-                            icon: const Icon(Icons.remove),
-                            onPressed: () {
-                              setState(() {
-                                if (pax > 1) pax--;
-                              });
-                            },
-                          ),
-                          Text(
-                            '$pax',
-                            style: const TextStyle(
-                              fontSize: 20,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                          IconButton(
-                            icon: const Icon(Icons.add),
-                            onPressed: () {
-                              setState(() {
-                                pax++;
-                              });
-                            },
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 20),
-
-                  // Purpose
-                  Text(
-                    'Tujuan Penggunaan',
-                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  TextField(
-                    controller: purposeController,
-                    maxLines: 4,
-                    decoration: InputDecoration(
-                      hintText: 'Nyatakan tujuan penggunaan dapur...',
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      filled: true,
-                      fillColor: Colors.grey.shade50,
-                    ),
-                  ),
-                  const SizedBox(height: 24),
-
-                  // Submit Button
-                  SizedBox(
-                    width: double.infinity,
-                    child: PrimaryButton(
-                      label: isLoading
-                          ? 'Sedang Memproses...'
-                          : 'Buat Tempahan',
-                      onPressed: isLoading ? null : _submitBooking,
-                    ),
-                  ),
-                ],
+          ),
+        ],
+      ),
+    );
+    const tips = _BookingTips();
+    return SingleChildScrollView(
+      padding: EdgeInsets.symmetric(horizontal: wide ? 32 : 16, vertical: 30),
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 1476),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'TEMPAHAN BAHARU',
+                style: TextStyle(
+                  color: AppTheme.accentRed,
+                  fontSize: 13,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: 1.2,
+                ),
               ),
-            ),
-          ],
+              const SizedBox(height: 10),
+              const Text(
+                'Pilih waktu tempahan',
+                style: TextStyle(fontSize: 34, color: AppTheme.textDark),
+              ),
+              const SizedBox(height: 8),
+              const Text(
+                'Setiap tempahan berlangsung selama satu jam.',
+                style: TextStyle(color: AppTheme.textMuted),
+              ),
+              const SizedBox(height: 32),
+              if (wide)
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(flex: 5, child: form),
+                    const SizedBox(width: 24),
+                    const Expanded(flex: 2, child: tips),
+                  ],
+                )
+              else
+                Column(children: [form, const SizedBox(height: 20), tips]),
+            ],
+          ),
         ),
       ),
     );
   }
+
+  Widget _step(int number, String title, String subtitle) => Row(
+    children: [
+      Container(
+        width: 36,
+        height: 36,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: AppTheme.lightRed,
+          borderRadius: BorderRadius.circular(10),
+        ),
+        child: Text(
+          '$number',
+          style: const TextStyle(
+            color: AppTheme.accentRed,
+            fontWeight: FontWeight.w800,
+          ),
+        ),
+      ),
+      const SizedBox(width: 12),
+      Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            title,
+            style: const TextStyle(
+              fontSize: 16,
+              fontWeight: FontWeight.w800,
+              color: AppTheme.textDark,
+            ),
+          ),
+          Text(
+            subtitle,
+            style: const TextStyle(fontSize: 12, color: AppTheme.textMuted),
+          ),
+        ],
+      ),
+    ],
+  );
+}
+
+class _BookingTips extends StatelessWidget {
+  const _BookingTips();
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.all(28),
+    decoration: BoxDecoration(
+      color: AppTheme.darkRed,
+      borderRadius: BorderRadius.circular(22),
+    ),
+    child: const Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'Sebelum menempah',
+          style: TextStyle(
+            color: Colors.white,
+            fontSize: 18,
+            fontWeight: FontWeight.w800,
+          ),
+        ),
+        SizedBox(height: 20),
+        Text(
+          '•  Hanya satu tempahan aktif dibenarkan sehari.\n\n•  Hadir tepat pada waktu yang dipilih.\n\n•  Bersihkan semua peralatan selepas digunakan.\n\n•  Daftar keluar dengan gambar bukti kebersihan.',
+          style: TextStyle(color: Colors.white, height: 1.45),
+        ),
+      ],
+    ),
+  );
 }

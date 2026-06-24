@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
+import '../core/theme/app_theme.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../controllers/checkout_controller.dart';
@@ -68,7 +69,7 @@ class _CheckoutPageState extends State<CheckoutPage> {
     if (_selectedImage == null || _selectedImageBytes == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Sila pilih gambar bukti check-out.'),
+          content: Text('Sila pilih gambar bukti daftar keluar.'),
           backgroundColor: Colors.red,
         ),
       );
@@ -96,7 +97,7 @@ class _CheckoutPageState extends State<CheckoutPage> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: Text('Check-out berjaya dihantar.'),
+            content: Text('Maklumat daftar keluar berjaya dihantar.'),
             backgroundColor: Colors.green,
           ),
         );
@@ -105,7 +106,7 @@ class _CheckoutPageState extends State<CheckoutPage> {
     } catch (e) {
       debugPrint('✗ Checkout error: $e');
       if (mounted) {
-        String errorMsg = 'Gagal menghantar check-out.';
+        String errorMsg = 'Gagal menghantar maklumat daftar keluar.';
         final message = e.toString().toLowerCase();
         if (message.contains('update_error')) {
           errorMsg = 'Gagal mengemas kini status tempahan.';
@@ -129,10 +130,10 @@ class _CheckoutPageState extends State<CheckoutPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Check-Out'),
+        title: const Text('Daftar keluar'),
         centerTitle: true,
         elevation: 0,
-        backgroundColor: Colors.blue.shade700,
+        backgroundColor: AppTheme.darkRed,
       ),
       body: SingleChildScrollView(
         child: Padding(
@@ -144,19 +145,21 @@ class _CheckoutPageState extends State<CheckoutPage> {
               Container(
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
-                  color: Colors.blue.shade50,
+                  color: AppTheme.lightRed,
                   borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: Colors.blue.shade200),
+                  border: Border.all(
+                    color: AppTheme.primaryRed.withValues(alpha: 0.25),
+                  ),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Maklumat Tempahan',
+                      'Maklumat tempahan',
                       style: TextStyle(
                         fontSize: 14,
                         fontWeight: FontWeight.bold,
-                        color: Colors.blue.shade700,
+                        color: AppTheme.primaryRed,
                       ),
                     ),
                     const SizedBox(height: 12),
@@ -172,7 +175,7 @@ class _CheckoutPageState extends State<CheckoutPage> {
                     const SizedBox(height: 8),
                     _buildInfoRow(
                       'Tujuan:',
-                      widget.booking.purpose ?? 'Tiada tujuan',
+                      widget.booking.purpose ?? 'Tujuan tidak dinyatakan',
                     ),
                   ],
                 ),
@@ -181,7 +184,7 @@ class _CheckoutPageState extends State<CheckoutPage> {
 
               // Photo section
               Text(
-                'Gambar Bukti',
+                'Gambar bukti',
                 style: Theme.of(
                   context,
                 ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
@@ -229,12 +232,12 @@ class _CheckoutPageState extends State<CheckoutPage> {
                     height: 150,
                     decoration: BoxDecoration(
                       border: Border.all(
-                        color: Colors.blue.shade700,
+                        color: AppTheme.primaryRed,
                         width: 2,
                         style: BorderStyle.solid,
                       ),
                       borderRadius: BorderRadius.circular(12),
-                      color: Colors.blue.shade50,
+                      color: AppTheme.lightRed,
                     ),
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
@@ -242,13 +245,13 @@ class _CheckoutPageState extends State<CheckoutPage> {
                         Icon(
                           Icons.camera_alt,
                           size: 48,
-                          color: Colors.blue.shade700,
+                          color: AppTheme.primaryRed,
                         ),
                         const SizedBox(height: 12),
                         Text(
                           'Tekan untuk ambil gambar',
                           style: TextStyle(
-                            color: Colors.blue.shade700,
+                            color: AppTheme.primaryRed,
                             fontWeight: FontWeight.bold,
                           ),
                         ),
@@ -260,7 +263,7 @@ class _CheckoutPageState extends State<CheckoutPage> {
 
               // Note section
               Text(
-                'Catatan (Opsional)',
+                'Catatan (pilihan)',
                 style: Theme.of(
                   context,
                 ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
@@ -270,14 +273,14 @@ class _CheckoutPageState extends State<CheckoutPage> {
                 controller: _noteController,
                 maxLines: 4,
                 decoration: InputDecoration(
-                  hintText: 'Masukkan catatan atau keterangan tambahan...',
+                  hintText: 'Masukkan catatan atau maklumat tambahan...',
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(12),
                   ),
                   focusedBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(12),
                     borderSide: BorderSide(
-                      color: Colors.blue.shade700,
+                      color: AppTheme.primaryRed,
                       width: 2,
                     ),
                   ),
@@ -287,8 +290,8 @@ class _CheckoutPageState extends State<CheckoutPage> {
 
               PrimaryButton(
                 label: _isSubmitting
-                    ? 'Sedang Menghantar...'
-                    : 'Hantar Check-Out',
+                    ? 'Sedang menghantar...'
+                    : 'Hantar maklumat daftar keluar',
                 onPressed: _isSubmitting ? null : _submitCheckout,
               ),
             ],

@@ -101,7 +101,7 @@ class _DapurLinkAppState extends State<DapurLinkApp> {
           : 'dapurlinkkuo://reset-password';
       return await authController.resetPassword(email, redirectTo: redirectTo);
     } catch (_) {
-      return 'Tidak dapat menghantar emel tetapan semula. Sila semak alamat emel anda.';
+      return 'E-mel tetapan semula tidak dapat dihantar. Sila semak alamat e-mel anda.';
     }
   }
 

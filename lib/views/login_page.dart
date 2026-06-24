@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../widgets/app_card.dart';
-import '../widgets/primary_button.dart';
+import '../core/theme/app_theme.dart';
 
 class LoginPage extends StatefulWidget {
   final Future<String?> Function(String email, String password) onLogin;
@@ -23,6 +22,14 @@ class _LoginPageState extends State<LoginPage> {
   final emailController = TextEditingController();
   final passwordController = TextEditingController();
   bool hidePassword = true;
+  bool isLoading = false;
+
+  @override
+  void dispose() {
+    emailController.dispose();
+    passwordController.dispose();
+    super.dispose();
+  }
 
   Future<void> submit() async {
     final email = emailController.text.trim();
@@ -30,18 +37,20 @@ class _LoginPageState extends State<LoginPage> {
 
     if (email.isEmpty || password.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Sila isi emel dan kata laluan')),
+        const SnackBar(content: Text('Sila masukkan e-mel dan kata laluan.')),
       );
       return;
     }
 
+    setState(() => isLoading = true);
     final result = await widget.onLogin(email, password);
     if (!mounted) return;
+    setState(() => isLoading = false);
 
     if (result == 'invalid_credentials') {
       _showDialog(
-        title: 'Gagal Log Masuk',
-        message: 'Emel atau kata laluan tidak betul. Sila cuba lagi.',
+        title: 'Log masuk gagal',
+        message: 'E-mel atau kata laluan tidak betul. Sila cuba lagi.',
       );
     } else if (result != null) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -53,119 +62,252 @@ class _LoginPageState extends State<LoginPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: SingleChildScrollView(
-        child: Column(
-          children: [
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.fromLTRB(24, 80, 24, 48),
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  colors: [
-                    Theme.of(context).colorScheme.primary,
-                    Theme.of(context).colorScheme.primaryContainer,
-                  ],
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                ),
-                borderRadius: const BorderRadius.only(
-                  bottomLeft: Radius.circular(35),
-                  bottomRight: Radius.circular(35),
-                ),
-              ),
-              child: Column(
-                children: [
-                  const Icon(
-                    Icons.restaurant_menu,
+      backgroundColor: AppTheme.background,
+      body: SafeArea(
+        top: false,
+        child: SingleChildScrollView(
+          child: Column(
+            children: [
+              _buildHero(),
+              Transform.translate(
+                offset: const Offset(0, -34),
+                child: Container(
+                  margin: const EdgeInsets.symmetric(horizontal: 20),
+                  padding: const EdgeInsets.fromLTRB(22, 25, 22, 20),
+                  decoration: BoxDecoration(
                     color: Colors.white,
-                    size: 70,
-                  ),
-                  const SizedBox(height: 15),
-                  const Text(
-                    'DapurLink KUO',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 30,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  const Text(
-                    'Aplikasi tempahan dapur pelajar KUO.',
-                    style: TextStyle(color: Colors.white70, fontSize: 15),
-                    textAlign: TextAlign.center,
-                  ),
-                ],
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(22, 24, 22, 24),
-              child: AppCard(
-                padding: const EdgeInsets.all(24),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Text(
-                      'Log Masuk Pelajar',
-                      style: Theme.of(context).textTheme.headlineSmall,
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      'Masuk untuk membuat tempahan dapur.',
-                      style: Theme.of(context).textTheme.bodyMedium,
-                    ),
-                    const SizedBox(height: 22),
-                    TextField(
-                      controller: emailController,
-                      decoration: const InputDecoration(
-                        labelText: 'Emel',
-                        prefixIcon: Icon(Icons.email),
+                    borderRadius: BorderRadius.circular(22),
+                    border: Border.all(color: AppTheme.border),
+                    boxShadow: [
+                      BoxShadow(
+                        color: AppTheme.darkRed.withValues(alpha: 0.12),
+                        blurRadius: 30,
+                        offset: const Offset(0, 14),
                       ),
-                    ),
-                    const SizedBox(height: 15),
-                    TextField(
-                      controller: passwordController,
-                      obscureText: hidePassword,
-                      decoration: InputDecoration(
-                        labelText: 'Kata Laluan',
-                        prefixIcon: const Icon(Icons.lock),
-                        suffixIcon: IconButton(
-                          icon: Icon(
-                            hidePassword
-                                ? Icons.visibility
-                                : Icons.visibility_off,
-                          ),
-                          onPressed: () {
-                            setState(() {
-                              hidePassword = !hidePassword;
-                            });
-                          },
+                    ],
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      const Text(
+                        'SELAMAT DATANG KEMBALI',
+                        style: TextStyle(
+                          color: AppTheme.primaryRed,
+                          fontSize: 11,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: 1.4,
                         ),
                       ),
-                    ),
-                    const SizedBox(height: 12),
-                    Align(
-                      alignment: Alignment.centerRight,
-                      child: TextButton(
-                        onPressed: _showForgotPasswordDialog,
-                        child: const Text('Lupa Kata Laluan?'),
+                      const SizedBox(height: 7),
+                      Text(
+                        'Log masuk DapurLink',
+                        style: Theme.of(context).textTheme.headlineMedium
+                            ?.copyWith(fontSize: 24, letterSpacing: -0.7),
                       ),
-                    ),
-                    const SizedBox(height: 16),
-                    PrimaryButton(label: 'Log Masuk', onPressed: submit),
-                    const SizedBox(height: 10),
-                    Center(
-                      child: TextButton(
-                        onPressed: widget.onShowRegister,
-                        child: const Text('Belum ada akaun? Daftar di sini'),
+                      const SizedBox(height: 5),
+                      const Text(
+                        'Gunakan akaun pelajar anda untuk membuat dan mengurus tempahan dapur.',
+                        style: TextStyle(
+                          color: AppTheme.textMuted,
+                          fontSize: 12,
+                          height: 1.55,
+                        ),
                       ),
-                    ),
-                  ],
+                      const SizedBox(height: 20),
+                      const Text(
+                        'Alamat e-mel',
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      const SizedBox(height: 7),
+                      TextField(
+                        controller: emailController,
+                        keyboardType: TextInputType.emailAddress,
+                        textInputAction: TextInputAction.next,
+                        decoration: const InputDecoration(
+                          hintText: 'pelajar@kuo.edu.my',
+                          prefixIcon: Icon(Icons.mail_outline, size: 20),
+                        ),
+                      ),
+                      const SizedBox(height: 15),
+                      const Text(
+                        'Kata laluan',
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      const SizedBox(height: 7),
+                      TextField(
+                        controller: passwordController,
+                        obscureText: hidePassword,
+                        textInputAction: TextInputAction.done,
+                        onSubmitted: (_) {
+                          if (!isLoading) submit();
+                        },
+                        decoration: InputDecoration(
+                          hintText: 'Masukkan kata laluan',
+                          prefixIcon: const Icon(Icons.lock_outline, size: 20),
+                          suffixIcon: IconButton(
+                            icon: Icon(
+                              hidePassword
+                                  ? Icons.visibility
+                                  : Icons.visibility_off,
+                            ),
+                            onPressed: () {
+                              setState(() {
+                                hidePassword = !hidePassword;
+                              });
+                            },
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      Align(
+                        alignment: Alignment.centerRight,
+                        child: TextButton(
+                          onPressed: _showForgotPasswordDialog,
+                          child: const Text('Lupa kata laluan?'),
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      SizedBox(
+                        height: 52,
+                        child: ElevatedButton(
+                          onPressed: isLoading ? null : submit,
+                          child: isLoading
+                              ? const SizedBox(
+                                  width: 22,
+                                  height: 22,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2.4,
+                                    color: Colors.white,
+                                  ),
+                                )
+                              : const Row(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    Text('Log masuk'),
+                                    SizedBox(width: 10),
+                                    Icon(Icons.arrow_forward, size: 18),
+                                  ],
+                                ),
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Center(
+                        child: TextButton(
+                          onPressed: widget.onShowRegister,
+                          child: const Text('Belum ada akaun? Daftar sekarang'),
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      const Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(
+                            Icons.diamond,
+                            size: 8,
+                            color: AppTheme.accentRed,
+                          ),
+                          SizedBox(width: 7),
+                          Text(
+                            'Portal khas untuk pelajar KUO',
+                            style: TextStyle(
+                              color: AppTheme.textMuted,
+                              fontSize: 10,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
                 ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
+      ),
+    );
+  }
+
+  Widget _buildHero() {
+    return Container(
+      width: double.infinity,
+      height: 385,
+      padding: const EdgeInsets.fromLTRB(24, 54, 24, 66),
+      decoration: const BoxDecoration(
+        image: DecorationImage(
+          image: AssetImage('assets/images/kuo-background.png'),
+          fit: BoxFit.cover,
+          alignment: Alignment(0, 0.15),
+          colorFilter: ColorFilter.mode(Color(0xD47F1D1D), BlendMode.srcOver),
+        ),
+        borderRadius: BorderRadius.only(
+          bottomLeft: Radius.circular(34),
+          bottomRight: Radius.circular(34),
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            width: 230,
+            height: 92,
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(16),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.2),
+                  blurRadius: 18,
+                  offset: const Offset(0, 8),
+                ),
+              ],
+            ),
+            child: Image.asset(
+              'assets/images/kuo-logo.png',
+              fit: BoxFit.contain,
+            ),
+          ),
+          const Spacer(),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+            decoration: BoxDecoration(
+              color: Colors.white.withValues(alpha: 0.1),
+              border: Border.all(color: Colors.white.withValues(alpha: 0.3)),
+              borderRadius: BorderRadius.circular(30),
+            ),
+            child: const Text(
+              'PORTAL DAPUR SISWA',
+              style: TextStyle(
+                color: Colors.white,
+                fontSize: 10,
+                fontWeight: FontWeight.w600,
+                letterSpacing: 1.2,
+              ),
+            ),
+          ),
+          const SizedBox(height: 14),
+          const Text(
+            'Tempah dapur dengan\nlebih teratur.',
+            style: TextStyle(
+              color: Colors.white,
+              fontSize: 29,
+              height: 1.15,
+              fontWeight: FontWeight.w600,
+              letterSpacing: -1,
+            ),
+          ),
+          const SizedBox(height: 9),
+          const Text(
+            'Aplikasi tempahan dapur untuk pelajar KUO.',
+            style: TextStyle(color: Color(0xFFFDE8E8), fontSize: 12),
+          ),
+        ],
       ),
     );
   }
@@ -179,13 +321,13 @@ class _LoginPageState extends State<LoginPage> {
       context: context,
       builder: (context) {
         return AlertDialog(
-          title: const Text('Lupa Kata Laluan'),
+          title: const Text('Lupa kata laluan'),
           content: TextField(
             controller: resetEmailController,
             keyboardType: TextInputType.emailAddress,
             decoration: const InputDecoration(
-              labelText: 'Masukkan emel anda',
-              hintText: 'you@example.com',
+              labelText: 'Masukkan e-mel anda',
+              hintText: 'nama@contoh.com',
             ),
           ),
           actions: [
@@ -212,7 +354,7 @@ class _LoginPageState extends State<LoginPage> {
     if (submittedEmail.isEmpty) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Sila masukkan email anda.')),
+        const SnackBar(content: Text('Sila masukkan e-mel anda.')),
       );
       return;
     }
@@ -222,9 +364,9 @@ class _LoginPageState extends State<LoginPage> {
 
     if (resetResult == null) {
       _showDialog(
-        title: 'Pautan Tetapan Semula Dihantar',
+        title: 'Pautan tetapan semula telah dihantar',
         message:
-            'Pautan tetapan semula kata laluan telah dihantar ke emel anda.',
+            'Pautan tetapan semula kata laluan telah dihantar ke e-mel anda.',
       );
     } else {
       ScaffoldMessenger.of(
@@ -246,7 +388,7 @@ class _LoginPageState extends State<LoginPage> {
           actions: [
             TextButton(
               onPressed: () => Navigator.of(context).pop(),
-              child: const Text('OK'),
+              child: const Text('Baik'),
             ),
           ],
         );

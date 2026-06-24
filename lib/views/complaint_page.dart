@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../core/theme/app_theme.dart';
 
 import '../controllers/complaint_controller.dart';
 import '../widgets/primary_button.dart';
@@ -39,7 +40,7 @@ class _ComplaintPageState extends State<ComplaintPage> {
     if (text.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Sila isi butiran aduan.'),
+          content: Text('Sila lengkapkan butiran aduan.'),
           backgroundColor: Colors.red,
         ),
       );
@@ -87,10 +88,10 @@ class _ComplaintPageState extends State<ComplaintPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Hantar Aduan'),
+        title: const Text('Hantar aduan'),
         centerTitle: true,
         elevation: 0,
-        backgroundColor: Colors.blue.shade700,
+        backgroundColor: AppTheme.darkRed,
       ),
       body: SingleChildScrollView(
         child: Padding(
@@ -117,7 +118,7 @@ class _ComplaintPageState extends State<ComplaintPage> {
                   focusedBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(12),
                     borderSide: BorderSide(
-                      color: Colors.blue.shade700,
+                      color: AppTheme.primaryRed,
                       width: 2,
                     ),
                   ),
@@ -125,7 +126,7 @@ class _ComplaintPageState extends State<ComplaintPage> {
               ),
               const SizedBox(height: 24),
               PrimaryButton(
-                label: _isSubmitting ? 'Sedang Menghantar...' : 'Hantar Aduan',
+                label: _isSubmitting ? 'Sedang menghantar...' : 'Hantar aduan',
                 onPressed: _isSubmitting ? null : _submitComplaint,
               ),
             ],

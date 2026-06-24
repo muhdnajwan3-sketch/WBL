@@ -1,6 +1,7 @@
 // ignore_for_file: use_build_context_synchronously
 
 import 'package:flutter/material.dart';
+import '../core/theme/app_theme.dart';
 import '../controllers/booking_controller.dart';
 import '../controllers/complaint_controller.dart';
 import '../controllers/checkout_controller.dart';
@@ -13,6 +14,7 @@ class MyBookingsPage extends StatefulWidget {
   final BookingController bookingController;
   final ComplaintController complaintController;
   final CheckoutController checkoutController;
+  final bool embedded;
 
   const MyBookingsPage({
     super.key,
@@ -20,6 +22,7 @@ class MyBookingsPage extends StatefulWidget {
     required this.bookingController,
     required this.complaintController,
     required this.checkoutController,
+    this.embedded = false,
   });
 
   @override
@@ -37,13 +40,15 @@ class _MyBookingsPageState extends State<MyBookingsPage> {
     widget.bookingController.fetchMyBookings();
   }
 
-  void _cancelBooking(String bookingId) {
+  void _cancelBooking(String bookingId, {required bool wasApproved}) {
     showDialog(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('Batalkan Tempahan?'),
-        content: const Text(
-          'Adakah anda pasti ingin membatalkan tempahan ini?',
+        title: const Text('Batalkan tempahan?'),
+        content: Text(
+          wasApproved
+              ? 'Tempahan ini telah diluluskan oleh pentadbir. Adakah anda pasti mahu membatalkannya? Slot ini akan dibuka semula kepada pelajar lain.'
+              : 'Adakah anda pasti ingin membatalkan tempahan ini?',
         ),
         actions: [
           TextButton(
@@ -83,15 +88,22 @@ class _MyBookingsPageState extends State<MyBookingsPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Tempahan Saya'),
-        centerTitle: true,
-        elevation: 0,
-        backgroundColor: Colors.blue.shade700,
-        actions: [
-          IconButton(icon: const Icon(Icons.refresh), onPressed: _loadBookings),
-        ],
-      ),
+      backgroundColor: widget.embedded ? Colors.transparent : null,
+      appBar: widget.embedded
+          ? null
+          : AppBar(
+              title: const Text('Tempahan saya'),
+              centerTitle: true,
+              toolbarHeight: 68,
+              elevation: 0,
+              backgroundColor: AppTheme.darkRed,
+              actions: [
+                IconButton(
+                  icon: const Icon(Icons.refresh),
+                  onPressed: _loadBookings,
+                ),
+              ],
+            ),
       body: ListenableBuilder(
         listenable: widget.bookingController,
         builder: (context, _) {
@@ -113,7 +125,7 @@ class _MyBookingsPageState extends State<MyBookingsPage> {
                   ),
                   const SizedBox(height: 16),
                   Text(
-                    'Tiada Tempahan',
+                    'Tiada tempahan',
                     style: Theme.of(context).textTheme.titleLarge?.copyWith(
                       color: Colors.grey.shade600,
                     ),
@@ -134,9 +146,11 @@ class _MyBookingsPageState extends State<MyBookingsPage> {
             itemBuilder: (context, index) {
               final booking = bookings[index];
               return Card(
-                margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                elevation: 0,
+                margin: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
                 shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: BorderRadius.circular(16),
+                  side: const BorderSide(color: Color(0xFFF0E8E7)),
                 ),
                 child: Padding(
                   padding: const EdgeInsets.all(16),
@@ -154,14 +168,17 @@ class _MyBookingsPageState extends State<MyBookingsPage> {
                                 Text(
                                   '${booking.bookingDate.day}/${booking.bookingDate.month}/${booking.bookingDate.year}',
                                   style: const TextStyle(
-                                    fontSize: 16,
-                                    fontWeight: FontWeight.bold,
+                                    fontSize: 17,
+                                    fontWeight: FontWeight.w700,
                                   ),
                                 ),
                                 const SizedBox(height: 4),
                                 Text(
-                                  '${booking.startTime} - ${booking.endTime}',
-                                  style: TextStyle(color: Colors.grey.shade600),
+                                  '${booking.startTime.substring(0, 5)} – ${booking.endTime.substring(0, 5)}',
+                                  style: TextStyle(
+                                    fontSize: 13,
+                                    color: Colors.grey.shade600,
+                                  ),
                                 ),
                               ],
                             ),
@@ -181,7 +198,7 @@ class _MyBookingsPageState extends State<MyBookingsPage> {
                               _getStatusLabel(booking.status),
                               style: TextStyle(
                                 fontSize: 12,
-                                fontWeight: FontWeight.bold,
+                                fontWeight: FontWeight.w600,
                                 color: _getStatusColor(booking.status),
                               ),
                             ),
@@ -190,7 +207,7 @@ class _MyBookingsPageState extends State<MyBookingsPage> {
                       ),
                       const SizedBox(height: 12),
                       Text(
-                        booking.purpose ?? 'Tiada tujuan',
+                        booking.purpose ?? 'Tujuan tidak dinyatakan',
                         style: TextStyle(color: Colors.grey.shade700),
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
@@ -199,75 +216,96 @@ class _MyBookingsPageState extends State<MyBookingsPage> {
                       const Divider(height: 1),
                       const SizedBox(height: 12),
                       // Action buttons
-                      Wrap(
-                        spacing: 8,
-                        runSpacing: 8,
+                      Column(
                         children: [
-                          OutlinedButton.icon(
-                            onPressed: () {
-                              showDialog(
-                                context: context,
-                                builder: (dialogContext) => AlertDialog(
-                                  title: const Text('Maklumat Tempahan'),
-                                  content: SingleChildScrollView(
-                                    child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        _buildDetailRow(
-                                          'ID:',
-                                          booking.id.substring(0, 8),
-                                        ),
-                                        _buildDetailRow(
-                                          'Tarikh:',
-                                          '${booking.bookingDate.day}/${booking.bookingDate.month}/${booking.bookingDate.year}',
-                                        ),
-                                        _buildDetailRow(
-                                          'Waktu:',
-                                          '${booking.startTime} - ${booking.endTime}',
-                                        ),
-                                        _buildDetailRow(
-                                          'Bilangan Orang:',
-                                          '${booking.pax}',
-                                        ),
-                                        _buildDetailRow(
-                                          'Status:',
-                                          _getStatusLabel(booking.status),
-                                        ),
-                                        if (booking.purpose != null)
+                          SizedBox(
+                            width: double.infinity,
+                            height: 46,
+                            child: OutlinedButton.icon(
+                              onPressed: () {
+                                showDialog(
+                                  context: context,
+                                  builder: (dialogContext) => AlertDialog(
+                                    title: const Text('Maklumat tempahan'),
+                                    content: SingleChildScrollView(
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
                                           _buildDetailRow(
-                                            'Tujuan:',
-                                            booking.purpose!,
+                                            'ID:',
+                                            booking.id.substring(0, 8),
                                           ),
-                                      ],
+                                          _buildDetailRow(
+                                            'Tarikh:',
+                                            '${booking.bookingDate.day}/${booking.bookingDate.month}/${booking.bookingDate.year}',
+                                          ),
+                                          _buildDetailRow(
+                                            'Waktu:',
+                                            '${booking.startTime} - ${booking.endTime}',
+                                          ),
+                                          _buildDetailRow(
+                                            'Bilangan orang:',
+                                            '${booking.pax}',
+                                          ),
+                                          _buildDetailRow(
+                                            'Status:',
+                                            _getStatusLabel(booking.status),
+                                          ),
+                                          if (booking.purpose != null)
+                                            _buildDetailRow(
+                                              'Tujuan:',
+                                              booking.purpose!,
+                                            ),
+                                        ],
+                                      ),
                                     ),
+                                    actions: [
+                                      TextButton(
+                                        onPressed: () =>
+                                            Navigator.pop(dialogContext),
+                                        child: const Text('Tutup'),
+                                      ),
+                                    ],
                                   ),
-                                  actions: [
-                                    TextButton(
-                                      onPressed: () =>
-                                          Navigator.pop(dialogContext),
-                                      child: const Text('Tutup'),
-                                    ),
-                                  ],
-                                ),
-                              );
-                            },
-                            icon: const Icon(Icons.info_outline),
-                            label: const Text('Lihat'),
-                            style: OutlinedButton.styleFrom(
-                              side: BorderSide(color: Colors.blue.shade700),
-                            ),
-                          ),
-                          if (booking.status == 'pending')
-                            OutlinedButton.icon(
-                              onPressed: () => _cancelBooking(booking.id),
-                              icon: const Icon(Icons.cancel_outlined),
-                              label: const Text('Batal'),
+                                );
+                              },
+                              icon: const Icon(Icons.info_outline, size: 18),
+                              label: const Text('Lihat'),
                               style: OutlinedButton.styleFrom(
-                                side: const BorderSide(color: Colors.red),
+                                foregroundColor: AppTheme.primaryRed,
+                                side: const BorderSide(
+                                  color: AppTheme.primaryRed,
+                                ),
                               ),
                             ),
+                          ),
+                          const SizedBox(height: 9),
+                          if (booking.status == 'pending' ||
+                              booking.status == 'approved')
+                            SizedBox(
+                              width: double.infinity,
+                              height: 46,
+                              child: OutlinedButton.icon(
+                                onPressed: () => _cancelBooking(
+                                  booking.id,
+                                  wasApproved: booking.status == 'approved',
+                                ),
+                                icon: const Icon(
+                                  Icons.cancel_outlined,
+                                  size: 18,
+                                ),
+                                label: const Text('Batal'),
+                                style: OutlinedButton.styleFrom(
+                                  foregroundColor: AppTheme.primaryRed,
+                                  side: const BorderSide(color: Colors.red),
+                                ),
+                              ),
+                            ),
+                          if (booking.status == 'pending' ||
+                              booking.status == 'approved')
+                            const SizedBox(height: 9),
                           if (booking.canCheckout)
                             FutureBuilder<bool>(
                               future: widget.checkoutController.hasCheckout(
@@ -276,8 +314,8 @@ class _MyBookingsPageState extends State<MyBookingsPage> {
                               builder: (context, snapshot) {
                                 if (!snapshot.hasData) {
                                   return const SizedBox(
-                                    width: 140,
-                                    height: 44,
+                                    width: double.infinity,
+                                    height: 46,
                                     child: Center(
                                       child: CircularProgressIndicator(
                                         strokeWidth: 2,
@@ -290,48 +328,65 @@ class _MyBookingsPageState extends State<MyBookingsPage> {
                                   return const SizedBox.shrink();
                                 }
 
-                                return ElevatedButton.icon(
-                                  onPressed: () {
-                                    Navigator.of(context)
-                                        .push<bool>(
-                                          MaterialPageRoute(
-                                            builder: (_) => CheckoutPage(
-                                              checkoutController:
-                                                  widget.checkoutController,
-                                              booking: booking,
+                                return SizedBox(
+                                  width: double.infinity,
+                                  height: 46,
+                                  child: ElevatedButton.icon(
+                                    onPressed: () {
+                                      Navigator.of(context)
+                                          .push<bool>(
+                                            MaterialPageRoute(
+                                              builder: (_) => CheckoutPage(
+                                                checkoutController:
+                                                    widget.checkoutController,
+                                                booking: booking,
+                                              ),
                                             ),
-                                          ),
-                                        )
-                                        .then((checkoutCompleted) {
-                                          if (checkoutCompleted == true) {
-                                            _loadBookings();
-                                          }
-                                        });
-                                  },
-                                  icon: const Icon(Icons.camera_alt),
-                                  label: const Text('Check-Out'),
-                                  style: ElevatedButton.styleFrom(
-                                    backgroundColor: Colors.green.shade600,
+                                          )
+                                          .then((checkoutCompleted) {
+                                            if (checkoutCompleted == true) {
+                                              _loadBookings();
+                                            }
+                                          });
+                                    },
+                                    icon: const Icon(
+                                      Icons.camera_alt_outlined,
+                                      size: 18,
+                                    ),
+                                    label: const Text('Daftar keluar'),
+                                    style: ElevatedButton.styleFrom(
+                                      backgroundColor: Colors.green.shade600,
+                                      foregroundColor: Colors.white,
+                                    ),
                                   ),
                                 );
                               },
                             ),
-                          OutlinedButton.icon(
-                            onPressed: () {
-                              Navigator.of(context).push(
-                                MaterialPageRoute(
-                                  builder: (_) => ComplaintPage(
-                                    complaintController:
-                                        widget.complaintController,
-                                    bookingId: booking.id,
+                          if (booking.canCheckout) const SizedBox(height: 9),
+                          SizedBox(
+                            width: double.infinity,
+                            height: 46,
+                            child: OutlinedButton.icon(
+                              onPressed: () {
+                                Navigator.of(context).push(
+                                  MaterialPageRoute(
+                                    builder: (_) => ComplaintPage(
+                                      complaintController:
+                                          widget.complaintController,
+                                      bookingId: booking.id,
+                                    ),
                                   ),
-                                ),
-                              );
-                            },
-                            icon: const Icon(Icons.report_problem_outlined),
-                            label: const Text('Aduan'),
-                            style: OutlinedButton.styleFrom(
-                              side: BorderSide(color: Colors.orange.shade700),
+                                );
+                              },
+                              icon: const Icon(
+                                Icons.report_problem_outlined,
+                                size: 18,
+                              ),
+                              label: const Text('Aduan'),
+                              style: OutlinedButton.styleFrom(
+                                foregroundColor: Colors.orange.shade800,
+                                side: BorderSide(color: Colors.orange.shade700),
+                              ),
                             ),
                           ),
                         ],
@@ -371,7 +426,7 @@ class _MyBookingsPageState extends State<MyBookingsPage> {
       case 'rejected':
         return Colors.red;
       case 'completed':
-        return Colors.blue;
+        return AppTheme.primaryRed;
       default:
         return Colors.grey;
     }

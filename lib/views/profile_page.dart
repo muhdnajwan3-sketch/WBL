@@ -1,4 +1,5 @@
-import 'package:flutter/material.dart';
+(import 'package:flutter/material.dart';
+import '../core/theme/app_theme.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../models/user_model.dart';
@@ -43,10 +44,10 @@ class _ProfilePageState extends State<ProfilePage> {
     final bookingController = widget.bookingController;
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Profil Saya'),
+        title: const Text('Profil saya'),
         centerTitle: true,
         elevation: 0,
-        backgroundColor: Colors.blue.shade700,
+        backgroundColor: AppTheme.darkRed,
       ),
       body: SingleChildScrollView(
         child: Column(
@@ -125,11 +126,11 @@ class _ProfilePageState extends State<ProfilePage> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const SectionTitle(title: 'Maklumat Akaun'),
+                  const SectionTitle(title: 'Maklumat akaun'),
                   const SizedBox(height: 16),
                   _buildProfileCard(
                     icon: Icons.person,
-                    title: 'Nama Penuh',
+                    title: 'Nama penuh',
                     value: user.fullName.isNotEmpty
                         ? user.fullName
                         : 'Nama tidak tersedia',
@@ -138,7 +139,7 @@ class _ProfilePageState extends State<ProfilePage> {
                   const SizedBox(height: 12),
                   _buildProfileCard(
                     icon: Icons.email,
-                    title: 'Emel',
+                    title: 'E-mel',
                     value: user.email,
                     context: context,
                   ),
@@ -153,11 +154,11 @@ class _ProfilePageState extends State<ProfilePage> {
 
                   const SizedBox(height: 28),
 
-                  const SectionTitle(title: 'Pilihan Cepat'),
+                  const SectionTitle(title: 'Akses pantas'),
                   const SizedBox(height: 16),
                   _buildActionTile(
                     icon: Icons.history,
-                    title: 'Tempahan Sebelumnya',
+                    title: 'Tempahan terdahulu',
                     subtitle: 'Lihat semua tempahan anda',
                     onTap: () {
                       // Navigate to My Bookings and load current user's bookings
@@ -175,7 +176,9 @@ class _ProfilePageState extends State<ProfilePage> {
                       } else {
                         ScaffoldMessenger.of(context).showSnackBar(
                           const SnackBar(
-                            content: Text('Pengawal tempahan tidak tersedia'),
+                            content: Text(
+                              'Perkhidmatan tempahan tidak tersedia.',
+                            ),
                           ),
                         );
                       }
@@ -184,8 +187,8 @@ class _ProfilePageState extends State<ProfilePage> {
                   const SizedBox(height: 12),
                   _buildActionTile(
                     icon: Icons.report_problem_outlined,
-                    title: 'Hantar Aduan',
-                    subtitle: 'Laporkan masalah atau keluhan',
+                    title: 'Hantar aduan',
+                    subtitle: 'Laporkan masalah atau kemukakan aduan',
                     onTap: () {
                       Navigator.of(context).push(
                         MaterialPageRoute(
@@ -199,7 +202,7 @@ class _ProfilePageState extends State<ProfilePage> {
                   const SizedBox(height: 12),
                   _buildActionTile(
                     icon: Icons.feedback_outlined,
-                    title: 'Aduan Saya',
+                    title: 'Aduan saya',
                     subtitle: 'Lihat sejarah aduan anda',
                     onTap: () {
                       Navigator.of(context).push(
@@ -214,7 +217,7 @@ class _ProfilePageState extends State<ProfilePage> {
                   const SizedBox(height: 12),
                   _buildActionTile(
                     icon: Icons.lock,
-                    title: 'Ubah Kata Laluan',
+                    title: 'Ubah kata laluan',
                     subtitle: 'Pastikan akaun anda selamat',
                     onTap: () async {
                       final user = Supabase.instance.client.auth.currentUser;
@@ -233,9 +236,9 @@ class _ProfilePageState extends State<ProfilePage> {
                       final confirmed = await showDialog<bool>(
                         context: context,
                         builder: (ctx) => AlertDialog(
-                          title: const Text('Tetapkan Semula Kata Laluan'),
+                          title: const Text('Tetapkan semula kata laluan'),
                           content: const Text(
-                            'Hantar emel tetapan semula kata laluan ke akaun anda?',
+                            'Hantar e-mel tetapan semula kata laluan ke akaun anda?',
                           ),
                           actions: [
                             TextButton(
@@ -258,7 +261,7 @@ class _ProfilePageState extends State<ProfilePage> {
                         messenger.showSnackBar(
                           const SnackBar(
                             content: Text(
-                              'Emel tetapan semula telah dihantar.',
+                              'E-mel tetapan semula telah dihantar.',
                             ),
                           ),
                         );
@@ -275,14 +278,14 @@ class _ProfilePageState extends State<ProfilePage> {
 
                   // Logout Button
                   DangerButton(
-                    label: 'Keluar',
+                    label: 'Log keluar',
                     onPressed: () {
                       showDialog(
                         context: context,
                         builder: (context) => AlertDialog(
-                          title: const Text('Keluar Akaun?'),
+                          title: const Text('Log keluar daripada akaun?'),
                           content: const Text(
-                            'Adakah anda pasti ingin keluar dari akaun anda?',
+                            'Adakah anda pasti mahu log keluar daripada akaun anda?',
                           ),
                           actions: [
                             TextButton(
@@ -298,7 +301,9 @@ class _ProfilePageState extends State<ProfilePage> {
                                   if (!mounted) return;
                                   messenger.showSnackBar(
                                     const SnackBar(
-                                      content: Text('Berjaya keluar.'),
+                                      content: Text(
+                                        'Anda telah berjaya log keluar.',
+                                      ),
                                     ),
                                   );
                                   widget.onLogout();
@@ -335,7 +340,7 @@ class _ProfilePageState extends State<ProfilePage> {
                         ),
                         const SizedBox(height: 4),
                         Text(
-                          '© 2026 Semua Hak Terpelihara',
+                          '© 2026 Semua hak terpelihara',
                           style: TextStyle(
                             color: Colors.grey.shade500,
                             fontSize: 11,

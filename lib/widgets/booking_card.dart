@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../core/theme/app_theme.dart';
 import '../models/booking_model.dart';
 
 class BookingCard extends StatelessWidget {
@@ -24,7 +25,7 @@ class BookingCard extends StatelessWidget {
       case 'rejected':
         return Colors.red;
       case 'completed':
-        return Colors.blue;
+        return AppTheme.primaryRed;
       default:
         return Colors.grey;
     }
@@ -33,7 +34,7 @@ class BookingCard extends StatelessWidget {
   String getStatusLabel() {
     switch (booking.status) {
       case 'approved':
-        return 'Disahkan';
+        return 'Diluluskan';
       case 'cancelled':
         return 'Dibatalkan';
       case 'pending':
@@ -62,7 +63,7 @@ class BookingCard extends StatelessWidget {
           gradient: LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
-            colors: [Colors.white, Colors.blue.shade50],
+            colors: [Colors.white, AppTheme.lightRed],
           ),
         ),
         child: Padding(
@@ -78,7 +79,7 @@ class BookingCard extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'Tempahan ID: ${booking.id.substring(0, 8)}',
+                          'ID tempahan: ${booking.id.substring(0, 8)}',
                           style: const TextStyle(
                             fontSize: 12,
                             color: Colors.grey,
@@ -91,7 +92,7 @@ class BookingCard extends StatelessWidget {
                             Icon(
                               Icons.calendar_today,
                               size: 18,
-                              color: Colors.blue.shade700,
+                              color: AppTheme.primaryRed,
                             ),
                             const SizedBox(width: 8),
                             Text(
@@ -99,7 +100,7 @@ class BookingCard extends StatelessWidget {
                               style: TextStyle(
                                 fontSize: 16,
                                 fontWeight: FontWeight.bold,
-                                color: Colors.blue.shade900,
+                                color: AppTheme.darkRed,
                               ),
                             ),
                           ],
@@ -149,7 +150,7 @@ class BookingCard extends StatelessWidget {
                           Icon(
                             Icons.access_time,
                             size: 16,
-                            color: Colors.blue.shade700,
+                            color: AppTheme.primaryRed,
                           ),
                           const SizedBox(width: 6),
                           Text(
@@ -167,7 +168,7 @@ class BookingCard extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Bilangan Orang',
+                        'Bilangan orang',
                         style: TextStyle(
                           fontSize: 12,
                           color: Colors.grey.shade600,
@@ -179,7 +180,7 @@ class BookingCard extends StatelessWidget {
                           Icon(
                             Icons.people,
                             size: 16,
-                            color: Colors.blue.shade700,
+                            color: AppTheme.primaryRed,
                           ),
                           const SizedBox(width: 6),
                           Text(
@@ -210,13 +211,14 @@ class BookingCard extends StatelessWidget {
               Row(
                 mainAxisAlignment: MainAxisAlignment.end,
                 children: [
-                  if (booking.status != 'cancelled') ...[
+                  if (booking.status == 'pending' ||
+                      booking.status == 'approved') ...[
                     TextButton.icon(
                       onPressed: onViewDetails,
                       icon: const Icon(Icons.visibility),
                       label: const Text('Lihat'),
                       style: TextButton.styleFrom(
-                        foregroundColor: Colors.blue.shade700,
+                        foregroundColor: AppTheme.primaryRed,
                       ),
                     ),
                     const SizedBox(width: 8),

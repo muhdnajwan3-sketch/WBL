@@ -54,7 +54,9 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
     // Validation: Check if passwords are empty
     if (newPw.isEmpty || confirmPw.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Sila isi kedua-dua medan kata laluan')),
+        const SnackBar(
+          content: Text('Sila lengkapkan kedua-dua medan kata laluan.'),
+        ),
       );
       return;
     }
@@ -63,7 +65,9 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
     if (newPw.length < 6) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Kata laluan mesti sekurang-kurangnya 6 aksara'),
+          content: Text(
+            'Kata laluan mesti mengandungi sekurang-kurangnya enam aksara.',
+          ),
         ),
       );
       return;
@@ -72,7 +76,7 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
     // Validation: Check password match
     if (newPw != confirmPw) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Kata laluan tidak sepadan')),
+        const SnackBar(content: Text('Kata laluan tidak sepadan.')),
       );
       return;
     }
@@ -81,7 +85,9 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
     if (recoveryCode == null || recoveryCode!.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Pautan reset tidak sah atau telah tamat tempoh.'),
+          content: Text(
+            'Pautan tetapan semula tidak sah atau telah tamat tempoh.',
+          ),
         ),
       );
       return;
@@ -111,7 +117,7 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
             actions: [
               TextButton(
                 onPressed: () => Navigator.of(context).pop(),
-                child: const Text('OK'),
+                child: const Text('Baik'),
               ),
             ],
           );
@@ -143,7 +149,7 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Tetapkan Semula Kata Laluan')),
+      appBar: AppBar(title: const Text('Tetapkan semula kata laluan')),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(18),
         child: AppCard(
@@ -164,7 +170,7 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
                 obscureText: hideNew,
                 enabled: !loading,
                 decoration: InputDecoration(
-                  labelText: 'Kata Laluan Baharu',
+                  labelText: 'Kata laluan baharu',
                   prefixIcon: const Icon(Icons.lock),
                   suffixIcon: IconButton(
                     icon: Icon(
@@ -180,7 +186,7 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
                 obscureText: hideConfirm,
                 enabled: !loading,
                 decoration: InputDecoration(
-                  labelText: 'Sahkan Kata Laluan',
+                  labelText: 'Sahkan kata laluan',
                   prefixIcon: const Icon(Icons.lock_outline),
                   suffixIcon: IconButton(
                     icon: Icon(
@@ -193,8 +199,8 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
               const SizedBox(height: 24),
               PrimaryButton(
                 label: loading
-                    ? 'Sedang Diproses...'
-                    : 'Kemas Kini Kata Laluan',
+                    ? 'Sedang diproses...'
+                    : 'Kemas kini kata laluan',
                 onPressed: loading ? null : _updatePassword,
               ),
             ],

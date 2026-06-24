@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../core/theme/app_theme.dart';
 
 class StatusBadge extends StatelessWidget {
   final String status;
@@ -16,7 +17,7 @@ class StatusBadge extends StatelessWidget {
       case 'cancelled':
         return Colors.grey;
       case 'completed':
-        return const Color(0xFF1976D2);
+        return AppTheme.primaryRed;
       case 'open':
         return const Color(0xFFFB8C00);
       case 'resolved':
@@ -39,7 +40,7 @@ class StatusBadge extends StatelessWidget {
       case 'completed':
         return 'Selesai';
       case 'open':
-        return 'Dibuka';
+        return 'Terbuka';
       case 'resolved':
         return 'Selesai';
       default:

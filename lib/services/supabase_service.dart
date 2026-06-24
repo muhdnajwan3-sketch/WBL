@@ -234,6 +234,50 @@ class SupabaseService {
     }
   }
 
+  static Future<void> cancelBookingByUser(String bookingId) async {
+    final userId = client.auth.currentUser?.id;
+    if (userId == null) {
+      throw Exception('Pengguna tidak disahkan');
+    }
+
+    final updated = await client
+        .from('bookings')
+        .update({
+          'status': 'cancelled',
+          'updated_at': DateTime.now().toIso8601String(),
+        })
+        .eq('id', bookingId)
+        .eq('user_id', userId)
+        .inFilter('status', ['pending', 'approved'])
+        .select('id')
+        .maybeSingle();
+
+    if (updated == null) {
+      throw Exception(
+        'Tempahan ini tidak boleh dibatalkan atau statusnya telah berubah.',
+      );
+    }
+  }
+
+  static Future<bool> cancelExpiredApprovedBooking(String bookingId) async {
+    final userId = client.auth.currentUser?.id;
+    if (userId == null) return false;
+
+    final updated = await client
+        .from('bookings')
+        .update({
+          'status': 'cancelled',
+          'updated_at': DateTime.now().toIso8601String(),
+        })
+        .eq('id', bookingId)
+        .eq('user_id', userId)
+        .eq('status', 'approved')
+        .select('id')
+        .maybeSingle();
+
+    return updated != null;
+  }
+
   static Future<void> upsertProfile(
     String name,
     String email, {

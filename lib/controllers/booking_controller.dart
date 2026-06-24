@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../models/booking_model.dart';
@@ -8,6 +10,47 @@ class BookingController extends ChangeNotifier {
   List<Booking> allBookings = [];
   List<String> bookedSlotKeys = [];
   bool loading = false;
+  RealtimeChannel? _realtimeChannel;
+  Timer? _realtimeDebounce;
+  String? _watchedBookingDate;
+  bool _reconcilingExpiredBookings = false;
+
+  void startRealtime() {
+    if (_realtimeChannel != null) return;
+    _realtimeChannel = Supabase.instance.client
+        .channel('student-bookings-live')
+        .onPostgresChanges(
+          event: PostgresChangeEvent.all,
+          schema: 'public',
+          table: 'bookings',
+          callback: (_) => _scheduleRealtimeRefresh(),
+        )
+        .subscribe();
+  }
+
+  void _scheduleRealtimeRefresh() {
+    _realtimeDebounce?.cancel();
+    _realtimeDebounce = Timer(const Duration(milliseconds: 250), () async {
+      await fetchMyBookings();
+      final watchedDate = _watchedBookingDate;
+      if (watchedDate != null) {
+        try {
+          await getBookedSlotsByDate(watchedDate);
+        } catch (_) {
+          // The periodic refresh in the booking page remains the fallback.
+        }
+      }
+    });
+  }
+
+  Future<void> stopRealtime() async {
+    _realtimeDebounce?.cancel();
+    final channel = _realtimeChannel;
+    _realtimeChannel = null;
+    if (channel != null) {
+      await Supabase.instance.client.removeChannel(channel);
+    }
+  }
 
   Future<void> createBooking({
     required String userName,
@@ -34,13 +77,13 @@ class BookingController extends ChangeNotifier {
       final expectedEnd = startDt.add(const Duration(hours: 1));
       if (!(endDt.hour == expectedEnd.hour &&
           endDt.minute == expectedEnd.minute)) {
-        throw Exception('Tempoh slot mesti tepat 1 jam');
+        throw Exception('Tempoh slot mesti tepat satu jam.');
       }
 
       // Get current supabase user and their id
       final supaUser = Supabase.instance.client.auth.currentUser;
       if (supaUser == null) {
-        throw Exception('Pengguna tidak disahkan');
+        throw Exception('Pengguna tidak disahkan.');
       }
       final currentUserId = supaUser.id;
 
@@ -122,11 +165,61 @@ class BookingController extends ChangeNotifier {
       final bookings = response
           .map((json) => Booking.fromMap(json as Map<String, dynamic>))
           .toList();
-      myBookings = bookings;
+      myBookings = await _cancelApprovedBookingsWithoutCheckout(bookings);
       notifyListeners();
     } catch (e) {
       debugPrint('Error fetching bookings: $e');
     }
+  }
+
+  bool _hasBookingEnded(Booking booking) {
+    final parts = booking.endTime.split(':');
+    if (parts.length < 2) return false;
+    final endAt = DateTime(
+      booking.bookingDate.year,
+      booking.bookingDate.month,
+      booking.bookingDate.day,
+      int.tryParse(parts[0]) ?? 0,
+      int.tryParse(parts[1]) ?? 0,
+    );
+    return !endAt.isAfter(DateTime.now());
+  }
+
+  Future<List<Booking>> _cancelApprovedBookingsWithoutCheckout(
+    List<Booking> bookings,
+  ) async {
+    if (_reconcilingExpiredBookings) return bookings;
+    _reconcilingExpiredBookings = true;
+    final reconciled = [...bookings];
+
+    try {
+      for (var index = 0; index < reconciled.length; index++) {
+        final booking = reconciled[index];
+        if (booking.status != 'approved' || !_hasBookingEnded(booking)) {
+          continue;
+        }
+
+        try {
+          final checkouts = await SupabaseService.fetchCheckoutsByBooking(
+            booking.id,
+          );
+          if (checkouts.isNotEmpty) continue;
+
+          final cancelled = await SupabaseService.cancelExpiredApprovedBooking(
+            booking.id,
+          );
+          if (cancelled) {
+            reconciled[index] = booking.copyWith(status: 'cancelled');
+          }
+        } catch (e) {
+          debugPrint('Auto-cancel check failed for ${booking.id}: $e');
+        }
+      }
+    } finally {
+      _reconcilingExpiredBookings = false;
+    }
+
+    return reconciled;
   }
 
   Future<void> fetchAllBookings() async {
@@ -145,6 +238,7 @@ class BookingController extends ChangeNotifier {
   Future<List<Map<String, dynamic>>> getBookedSlotsByDate(
     String bookingDate,
   ) async {
+    _watchedBookingDate = bookingDate;
     try {
       final data = await Supabase.instance.client.rpc(
         'get_booked_slots_by_date',
@@ -172,8 +266,8 @@ class BookingController extends ChangeNotifier {
     notifyListeners();
 
     try {
-      await SupabaseService.updateBookingStatus(bookingId, 'cancelled');
-      myBookings.removeWhere((b) => b.id == bookingId);
+      await SupabaseService.cancelBookingByUser(bookingId);
+      await fetchMyBookings();
       loading = false;
       notifyListeners();
     } catch (e) {
